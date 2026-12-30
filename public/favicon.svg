@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Crossy City: an asphalt tile with a zebra crossing, the yellow hopper on it,
+       and the lava creeping in along the bottom. Shapes stay large so it reads at 16px. -->
+  <defs>
+    <clipPath id="tile"><rect width="64" height="64" rx="14" /></clipPath>
+    <linearGradient id="lava" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd84a" />
+      <stop offset="0.35" stop-color="#ff5a00" />
+      <stop offset="1" stop-color="#8a1e02" />
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#2b2f3a" />
+    <g fill="#f7f7f2">
+      <rect x="6" y="8" width="8" height="34" rx="1.5" />
+      <rect x="20" y="8" width="8" height="34" rx="1.5" />
+      <rect x="36" y="8" width="8" height="34" rx="1.5" />
+      <rect x="50" y="8" width="8" height="34" rx="1.5" />
+    </g>
+    <path d="M0 48c8-3 14 2 22-1s14-4 22-1 14 2 20-1v19H0z" fill="url(#lava)" />
+  </g>
+  <rect x="21" y="18" width="22" height="22" rx="4" fill="#c99700" />
+  <rect x="21" y="16" width="22" height="20" rx="4" fill="#ffcf33" />
+  <rect x="26" y="22" width="4" height="4" rx="1" fill="#2b2f3a" />
+  <rect x="34" y="22" width="4" height="4" rx="1" fill="#2b2f3a" />
+</svg>

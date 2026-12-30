@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#9ad7f5" />
+    <meta name="description" content="Hop across a busy voxel city, dodge the traffic and stay ahead of the lava. Play in your browser with the keyboard or touch." />
+    <meta property="og:title" content="Crossy City" />
+    <meta property="og:description" content="Hop across a busy voxel city, dodge the traffic and stay ahead of the lava." />
+    <meta property="og:type" content="website" />
+    <meta name="apple-mobile-web-app-title" content="Crossy City" />
+    <title>Crossy City</title>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Crossy City game view"></canvas>
+
+    <div id="ui" class="ui" data-screen="menu" data-state="READY" data-new-best="false" data-danger="0">
+      <!-- Main menu -->
+      <section class="screen screen--menu" data-screen-for="menu" aria-labelledby="menu-title">
+        <h1 id="menu-title" class="title">
+          <span class="title__line">CROSSY</span>
+          <span class="title__line">CITY</span>
+        </h1>
+        <div class="panel menu-card">
+          <button type="button" class="btn btn--primary btn--large" data-action="play" data-autofocus>Play</button>
+          <p class="best-line">Best <strong data-bind="best">0</strong></p>
+          <ul class="controls" aria-label="Controls">
+            <li class="controls__keys">
+              <span class="keys" aria-hidden="true"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+              <span>Arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to hop</span>
+            </li>
+            <li>
+              <span class="pad-glyph" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span><span class="hint--keys">Or tap</span><span class="hint--touch">Tap</span> the arrow buttons on screen</span>
+            </li>
+            <li>
+              <svg class="lava-glyph" width="32" height="24" viewBox="0 0 32 24" aria-hidden="true">
+                <defs>
+                  <linearGradient id="lava-glyph-crack" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#fff2a8" />
+                    <stop offset="1" stop-color="#ff7a1a" />
+                  </linearGradient>
+                </defs>
+                <rect width="32" height="24" rx="6" fill="#1a0705" />
+                <path d="M0 18c5-2 9 1 15-1s11-2 17 0v6H0z" fill="#ff5a00" />
+                <path d="M3 9 10 12 9 18M10 12 17 8 24 11 29 7M17 8 16 3M24 11 23 17" fill="none" stroke="#c22a00" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M3 9 10 12 9 18M10 12 17 8 24 11 29 7M17 8 16 3M24 11 23 17" fill="none" stroke="url(#lava-glyph-crack)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Keep moving: lava floods the street behind you</span>
+            </li>
+          </ul>
+          <div class="sound-settings" role="group" aria-label="Sound">
+            <button type="button" class="switch" data-action="toggle-music" aria-pressed="true">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Music</span>
+            </button>
+            <button type="button" class="switch" data-action="toggle-effects" aria-pressed="true">
+              <span class="switch__track" aria-hidden="true"></span>
+              <span>Sound effects</span>
+            </button>
+          </div>
+          <details class="credits">
+            <summary>Sound credits</summary>
+            <ul>
+              <li>Music: “Shine Blitz” by Chris Murphy (zesona), CC0</li>
+              <li>
+                Screams, from “Aargh! (male screams)” compiled by congusbongus: “Helmut Scream” by
+                creativeheroes, CC BY 3.0; “human male scream multi” by JohnsonBrandEditing, CC0
+              </li>
+              <li>Crash: “Crash Collision” by qubodup, CC0</li>
+              <li>The “dun dun duuuh” and the crash’s thud are made in code for this game</li>
+            </ul>
+            <p>Recordings from OpenGameArt.org. Full details in audio/CREDITS.md.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- In-game HUD (never takes input) -->
+      <section class="hud" data-screen-for="playing" aria-label="Score">
+        <div class="heat" aria-hidden="true"></div>
+        <div class="hud__score">
+          <span class="hud__value" data-bind="score">0</span>
+          <span class="hud__best">Best <strong data-bind="best">0</strong><span class="hud__new">New best</span></span>
+        </div>
+        <div class="street-sign" data-ui="level-sign" data-level="1" role="status" aria-live="polite">
+          <span class="street-sign__level">Level <span data-bind="level">1</span></span>
+          <span class="street-sign__name" data-bind="levelName">Beginner</span>
+        </div>
+        <div class="dpad" role="group" aria-label="Move">
+          <button type="button" class="dpad__btn dpad__btn--forward" data-move="forward" tabindex="-1" aria-label="Hop forward">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 15h5v4h6v-4h5z" transform="rotate(0 12 12)" /></svg>
+          </button>
+          <button type="button" class="dpad__btn dpad__btn--left" data-move="left" tabindex="-1" aria-label="Hop left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 15h5v4h6v-4h5z" transform="rotate(-90 12 12)" /></svg>
+          </button>
+          <button type="button" class="dpad__btn dpad__btn--right" data-move="right" tabindex="-1" aria-label="Hop right">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 15h5v4h6v-4h5z" transform="rotate(90 12 12)" /></svg>
+          </button>
+          <button type="button" class="dpad__btn dpad__btn--backward" data-move="backward" tabindex="-1" aria-label="Hop back">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 15h5v4h6v-4h5z" transform="rotate(180 12 12)" /></svg>
+          </button>
+        </div>
+        <p class="hud__hint">
+          <span class="hint--keys"><kbd>↑</kbd> Hop forward to start</span>
+          <span class="hint--touch">Tap <kbd>↑</kbd> to start</span>
+        </p>
+        <p class="hud__warning" role="alert">Lava behind you, keep moving</p>
+      </section>
+
+      <!-- Mute, on every screen -->
+      <button type="button" class="sound-btn" data-action="toggle-sound" aria-pressed="false" aria-label="Mute sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sound-btn__body" d="M4 9h4l5-4v14l-5-4H4z" /><path class="sound-btn__waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /><path class="sound-btn__cross" d="m16 9 6 6m0-6-6 6" /></svg>
+      </button>
+
+      <!-- Game over -->
+      <section class="screen screen--over" data-screen-for="over" role="dialog" aria-modal="true" aria-labelledby="over-title">
+        <div class="panel over-card">
+          <h2 id="over-title" class="over-card__title">Game over</h2>
+          <p class="over-card__cause" data-bind="cause"></p>
+          <p class="over-card__score">
+            <span class="over-card__value" data-bind="finalScore">0</span>
+            <span class="badge">New best</span>
+          </p>
+          <dl class="stats">
+            <div><dt>Best</dt><dd data-bind="best">0</dd></div>
+            <div><dt>Level</dt><dd><span data-bind="finalLevel">1</span><small class="stats__note" data-bind="finalLevelName">Beginner</small></dd></div>
+            <div><dt>Time</dt><dd data-bind="time">0:00.0</dd></div>
+            <div><dt>Forward</dt><dd data-bind="forward">0</dd></div>
+            <div><dt>Back</dt><dd data-bind="backward">0</dd></div>
+            <div><dt>Sideways</dt><dd data-bind="sideways">0</dd></div>
+          </dl>
+          <div class="actions">
+            <button type="button" class="btn btn--primary" data-action="restart" data-autofocus>Play again</button>
+            <button type="button" class="btn btn--ghost" data-action="menu">Main menu</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

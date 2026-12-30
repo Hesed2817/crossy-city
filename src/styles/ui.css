@@ -1,0 +1,1103 @@
+/*
+ * Crossy City interface. The look borrows from the street itself:
+ * asphalt panels, a zebra crossing along each panel's top, lane-paint yellow for
+ * actions, and a green street-name sign for the difficulty level.
+ *
+ * System
+ * - Spacing sits on an 8px grid, with 4px half-steps inside small controls.
+ * - Type uses one scale (12 / 14 / 16 / 20 / 24 / 32 and the display sizes). Sizes are in
+ *   rem so they follow the player's browser text size; line heights land on the 4px grid.
+ * - Hierarchy comes from size and colour first. Weight stays at 400 to 600, except the
+ *   CROSSY CITY wordmark, which is the game's logo.
+ * - Three text colours: --text (primary), --text-2 (secondary), --text-3 (meta).
+ */
+
+:root {
+  /* Colour */
+  --asphalt: #2b2f3a;
+  --asphalt-deep: #1c1f27;
+  --crossing: #f7f7f2;
+  --text: var(--crossing);
+  --text-2: #b9c0cf;
+  --text-3: #979fb0;
+  --hairline: rgb(247 247 242 / 0.1);
+  --lane-yellow: #ffcf33;
+  --lane-yellow-edge: #c99700;
+  --sign-green: #1f7a4a;
+  --signal-red: #ff8a8d;
+  --lava: #ff7a1a;
+  --sky: #9ad7f5;
+
+  /* Spacing: 8px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+
+  /* Type scale: size / line height */
+  --font: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Nunito', 'Varela Round', system-ui, sans-serif;
+  --text-xs: 0.75rem; /* 12 */
+  --leading-xs: 1rem; /* 16 */
+  --text-sm: 0.875rem; /* 14 */
+  --leading-sm: 1.25rem; /* 20 */
+  --text-md: 1rem; /* 16 */
+  --leading-md: 1.5rem; /* 24 */
+  --text-lg: 1.25rem; /* 20 */
+  --leading-lg: 1.75rem; /* 28 */
+  --text-xl: 1.5rem; /* 24 */
+  --leading-xl: 2rem; /* 32 */
+  --text-score: clamp(3rem, 11vw, 4.5rem); /* 48 to 72 */
+  --text-final: clamp(4rem, 16vw, 6rem); /* 64 to 96 */
+  --text-title: clamp(3.5rem, 13vw, 6.5rem); /* 56 to 104 */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Shape and depth */
+  --radius-sm: 6px; /* keycaps, badges */
+  --radius-md: 12px; /* buttons, plates, messages */
+  --radius-lg: 20px; /* panels */
+  --edge: max(16px, env(safe-area-inset-top));
+  --kerb: 0 8px 0 var(--asphalt-deep), 0 24px 40px rgb(20 24 33 / 0.35);
+
+  /* Motion: one curve */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 140ms;
+  --medium: 200ms;
+  --slow: 400ms;
+}
+
+.ui {
+  /* On-screen arrow pad size, and where bottom messages sit (beside or above it). */
+  --pad-key: 56px;
+  --pad-gap: var(--space-2);
+  --pad-edge: max(16px, calc(env(safe-area-inset-bottom) + 16px));
+  --message-bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px));
+  position: fixed;
+  inset: 0;
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-regular);
+  color: var(--text);
+  /* The overlay never takes input itself; only panels and buttons do. */
+  pointer-events: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Screens: shown by data-screen on the root ---------- */
+
+.screen,
+.hud {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--medium) var(--ease),
+    visibility 0s linear var(--medium);
+}
+
+.ui[data-screen='menu'] .screen--menu,
+.ui[data-screen='playing'] .hud,
+.ui[data-screen='over'] .screen--over {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--medium) var(--ease),
+    visibility 0s;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(var(--space-4), 4vh, var(--space-6));
+  padding: var(--edge) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+
+/* ---------- Panels ---------- */
+
+.panel {
+  position: relative;
+  pointer-events: auto;
+  box-sizing: border-box;
+  background: var(--asphalt);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--kerb);
+  /* 40 on top: 12 of zebra crossing, then 28 of space before the content. */
+  padding: var(--space-7) var(--space-5) var(--space-5);
+  overflow: hidden;
+}
+
+/* The zebra crossing painted along the top of every panel. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--space-3);
+  background: repeating-linear-gradient(90deg, var(--crossing) 0 24px, transparent 24px 40px);
+  opacity: 0.92;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  pointer-events: auto;
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-5);
+  min-height: var(--space-8);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.btn--primary {
+  background: var(--lane-yellow);
+  color: var(--asphalt);
+  box-shadow: 0 4px 0 var(--lane-yellow-edge);
+}
+
+.btn--primary:hover {
+  background: #ffd84f;
+}
+
+.btn--primary:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--lane-yellow-edge);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px rgb(247 247 242 / 0.4);
+}
+
+.btn--ghost:hover {
+  background: rgb(247 247 242 / 0.08);
+}
+
+.btn--ghost:active {
+  transform: translateY(2px);
+}
+
+.btn--large {
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  padding: var(--space-4) var(--space-8);
+  min-height: var(--space-9);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: var(--space-1);
+}
+
+/* A screen opening moves focus to its main button. After a tap or click that focus
+   is only for the keyboard, so the ring stays hidden until a key is pressed. */
+.ui[data-input='pointer'] :focus-visible {
+  outline: none;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1);
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  background: var(--crossing);
+  color: var(--asphalt);
+  box-shadow: 0 2px 0 #9aa2b3;
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-semibold);
+  vertical-align: middle;
+}
+
+/* Keycaps inside a sentence match its 20px line so they don't push it apart. */
+.controls li > span:last-child kbd,
+.hud__hint kbd {
+  min-width: 20px;
+  height: 20px;
+}
+
+/* ---------- Main menu ---------- */
+
+/* The wordmark is the game's logo, so it keeps its heavy extruded lettering. */
+.title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: var(--text-title);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0;
+  color: var(--crossing);
+  /* Extruded like the city's voxel blocks. */
+  text-shadow:
+    0 2px 0 var(--asphalt),
+    0 4px 0 var(--asphalt),
+    0 6px 0 var(--asphalt),
+    0 8px 0 var(--asphalt),
+    0 10px 0 var(--asphalt-deep),
+    0 16px 24px rgb(20 24 33 / 0.35);
+  animation: rise var(--slow) var(--ease) both;
+}
+
+/* Three groups: play and best, how to play, sound. Space inside a group is 8,
+   space between groups is 24. */
+.menu-card {
+  width: min(100%, 400px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  /* On short screens (or with the credits open) the card scrolls rather than clipping. */
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(247 247 242 / 0.2) transparent;
+  animation: rise var(--slow) var(--ease) 60ms both;
+}
+
+.title {
+  flex-shrink: 0;
+}
+
+.menu-card > .btn--large {
+  margin-bottom: calc(var(--space-2) - var(--space-5));
+}
+
+.best-line {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  color: var(--text-2);
+}
+
+.best-line strong {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-5) 0 0;
+  width: 100%;
+  display: grid;
+  gap: var(--space-3);
+  border-top: 2px dashed var(--hairline);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-2);
+}
+
+/* A fixed glyph column so the three lines of text start on one edge. */
+.controls li {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keys {
+  display: flex;
+  justify-self: center;
+  gap: var(--space-1);
+}
+
+/* A tiny arrow pad for the menu's controls list: four keys in a plus. */
+.pad-glyph {
+  justify-self: center;
+  display: grid;
+  grid-template: repeat(3, 8px) / repeat(3, 8px);
+  gap: 2px;
+}
+
+.pad-glyph i {
+  border-radius: 2px;
+  background: var(--lane-yellow);
+}
+
+.pad-glyph i:nth-child(1) {
+  grid-area: 1 / 2;
+}
+
+.pad-glyph i:nth-child(2) {
+  grid-area: 2 / 1;
+}
+
+.pad-glyph i:nth-child(3) {
+  grid-area: 2 / 3;
+}
+
+.pad-glyph i:nth-child(4) {
+  grid-area: 3 / 2;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  padding: var(--edge) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+
+.hud__score {
+  position: absolute;
+  top: var(--edge);
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 72px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-radius: var(--radius-md);
+  /* A dark plate keeps white digits readable over white buildings and pale roads. */
+  background: rgb(43 47 58 / 0.84);
+  box-shadow: 0 4px 0 rgb(28 31 39 / 0.84), 0 8px 24px rgb(20 24 33 / 0.25);
+}
+
+.hud__value {
+  font-size: var(--text-score);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud__best {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.hud__best strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud__new {
+  display: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--lane-yellow);
+  color: var(--asphalt);
+  font-size: var(--text-xs);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.ui[data-new-best='true'] .hud__new {
+  display: inline-block;
+}
+
+/* Street-name sign: green plate, white inner border, white lettering. */
+.street-sign {
+  position: absolute;
+  top: var(--edge);
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 8px;
+  background: var(--sign-green);
+  box-shadow:
+    inset 0 0 0 2px var(--sign-green),
+    inset 0 0 0 4px var(--crossing),
+    0 4px 0 #11492b,
+    0 8px 24px rgb(20 24 33 / 0.3);
+}
+
+.street-sign__level {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-medium);
+  color: rgb(247 247 242 / 0.85);
+}
+
+.street-sign__name {
+  font-size: var(--text-lg);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-semibold);
+}
+
+.street-sign.is-changed {
+  animation: sign-swing 600ms var(--ease);
+}
+
+.hud__hint,
+.hud__warning {
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--message-bottom);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  opacity: 0;
+}
+
+.hud__hint {
+  background: rgb(43 47 58 / 0.86);
+  transition: opacity var(--medium) var(--ease);
+}
+
+.hud__hint kbd {
+  margin-right: var(--space-1);
+}
+
+.ui[data-state='READY'] .hud__hint {
+  opacity: 1;
+}
+
+/* Lava warning: a heat glow rising from the bottom edge, stronger as the lava closes in. */
+.heat {
+  position: absolute;
+  inset: auto 0 0;
+  height: 42%;
+  background: linear-gradient(to top, rgb(255 80 0 / 0.62), rgb(255 120 20 / 0.22) 45%, transparent);
+  opacity: 0;
+  transform-origin: bottom;
+  transition: opacity 260ms var(--ease);
+}
+
+.ui[data-danger='1'] .heat {
+  opacity: 0.35;
+}
+
+.ui[data-danger='2'] .heat {
+  opacity: 0.65;
+}
+
+/* The throb and shake track live danger, so they are the only looping motion. */
+.ui[data-danger='3'] .heat {
+  opacity: 1;
+  animation: heat-throb 0.55s ease-in-out infinite alternate;
+}
+
+.hud__warning {
+  background: var(--lava);
+  color: var(--asphalt-deep);
+  box-shadow: 0 4px 0 #a33400;
+  visibility: hidden;
+  transition:
+    opacity var(--fast) var(--ease),
+    visibility 0s linear var(--fast);
+}
+
+.ui[data-danger='2'] .hud__warning,
+.ui[data-danger='3'] .hud__warning {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.ui[data-danger='3'] .hud__warning {
+  animation: warning-shake 0.3s ease-in-out infinite;
+}
+
+/* Menu: a chip of the lava itself, black crust split by glowing cracks (inline SVG). */
+.lava-glyph {
+  justify-self: center;
+  display: block;
+  width: var(--space-6);
+  height: var(--space-5);
+}
+
+/* On-screen arrows: a plus-shaped pad in the bottom-right corner. */
+.dpad {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: var(--pad-edge);
+  display: grid;
+  grid-template: repeat(3, var(--pad-key)) / repeat(3, var(--pad-key));
+  gap: var(--pad-gap);
+  transition: opacity var(--medium) var(--ease);
+}
+
+.dpad__btn {
+  pointer-events: auto;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgb(43 47 58 / 0.86);
+  box-shadow: 0 4px 0 rgb(28 31 39 / 0.9), 0 8px 16px rgb(20 24 33 / 0.25);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  /* Kept quicker than the other controls: a hop should feel instant. */
+  transition:
+    transform 80ms var(--ease),
+    box-shadow 80ms var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.dpad__btn svg {
+  width: 56%;
+  height: 56%;
+  fill: var(--lane-yellow);
+}
+
+.dpad__btn--forward {
+  grid-area: 1 / 2;
+}
+
+.dpad__btn--left {
+  grid-area: 2 / 1;
+}
+
+.dpad__btn--right {
+  grid-area: 2 / 3;
+}
+
+.dpad__btn--backward {
+  grid-area: 3 / 2;
+}
+
+.dpad__btn:hover {
+  background: rgb(58 63 77 / 0.92);
+}
+
+.dpad__btn.is-pressed {
+  transform: translateY(4px);
+  background: var(--lane-yellow);
+  box-shadow: 0 0 0 var(--lane-yellow-edge);
+}
+
+.dpad__btn.is-pressed svg {
+  fill: var(--asphalt);
+}
+
+/* After the hit or the burn, the pad has nothing to do. */
+.ui[data-state='GAME_OVER'] .dpad {
+  opacity: 0.35;
+}
+
+/* ---------- Game over ---------- */
+
+.screen--over {
+  background: rgb(20 24 33 / 0.38);
+}
+
+.over-card {
+  width: min(100%, 440px);
+  max-height: 100%;
+  overflow-y: auto;
+  text-align: center;
+  transform: translateY(12px) scale(0.98);
+  transition: transform var(--slow) var(--ease);
+}
+
+.ui[data-screen='over'] .over-card {
+  transform: none;
+}
+
+/* Reading order by size: the score, then the title and cause, then the stats. */
+.over-card__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.over-card__cause {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  color: var(--signal-red);
+}
+
+.over-card__score {
+  margin: var(--space-4) 0 var(--space-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.over-card__value {
+  font-size: var(--text-final);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  color: var(--lane-yellow);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 4px 0 var(--asphalt-deep);
+}
+
+.badge {
+  display: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--sign-green);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.ui[data-new-best='true'] .badge {
+  display: inline-block;
+}
+
+/* Inner radius = panel radius (20) minus its side padding, floored at the control radius. */
+.stats {
+  margin: 0 0 var(--space-5);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--hairline);
+}
+
+.stats > div {
+  padding: var(--space-3) var(--space-2);
+  background: var(--asphalt);
+}
+
+.stats dt {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-2);
+}
+
+.stats dd {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__note {
+  display: block;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-regular);
+  color: var(--text-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.actions .btn {
+  flex: 1 1 160px;
+}
+
+/* ---------- Sound ---------- */
+
+/* Mute button: a round road-stud in the top-right corner of every screen. During a
+   run it sits under the street sign. */
+.sound-btn {
+  position: absolute;
+  top: var(--edge);
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 2;
+  width: var(--space-8);
+  height: var(--space-8);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(43 47 58 / 0.84);
+  box-shadow: 0 4px 0 var(--asphalt-deep);
+  color: var(--crossing);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    top var(--medium) var(--ease),
+    transform var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+/* Street sign is 56 tall plus a 4px kerb; the stud sits 16 below that. */
+.ui[data-screen='playing'] .sound-btn {
+  top: calc(var(--edge) + 76px);
+}
+
+.sound-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--asphalt-deep);
+}
+
+.sound-btn svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sound-btn__body {
+  fill: currentColor;
+}
+
+.sound-btn__cross,
+.ui[data-muted='true'] .sound-btn__waves {
+  display: none;
+}
+
+.ui[data-muted='true'] .sound-btn__cross {
+  display: inline;
+  stroke: var(--signal-red);
+}
+
+.sound-btn:focus-visible,
+.switch:focus-visible,
+.credits summary:focus-visible {
+  outline: 3px solid var(--sky);
+  outline-offset: var(--space-1);
+}
+
+/* Music and effects switches on the menu, styled as little traffic-light toggles. */
+.sound-settings {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px; /* minimum touch target */
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 0;
+  border-radius: 999px;
+  background: rgb(247 247 242 / 0.08);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    background-color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease);
+}
+
+.switch:hover {
+  background: rgb(247 247 242 / 0.12);
+}
+
+.switch__track {
+  position: relative;
+  width: 40px;
+  height: var(--space-5);
+  border-radius: 999px;
+  background: var(--asphalt-deep);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: 50%;
+  background: var(--text-2);
+  transition:
+    transform var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+
+.switch[aria-pressed='true'] .switch__track {
+  background: var(--sign-green);
+}
+
+.switch[aria-pressed='true'] .switch__track::after {
+  transform: translateX(16px);
+  background: var(--crossing);
+}
+
+/* When everything is muted the individual switches are moot: dim them. */
+.ui[data-muted='true'] .switch {
+  opacity: 0.5;
+}
+
+.credits {
+  width: 100%;
+  margin-top: calc(-1 * var(--space-5));
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-3);
+  pointer-events: auto;
+}
+
+.credits summary {
+  text-align: center;
+  cursor: pointer;
+  border-radius: var(--space-1);
+  /* 20px line + 12px above and below: a 44px touch target. */
+  line-height: var(--leading-sm);
+  padding: var(--space-3) 0;
+  transition: color var(--fast) var(--ease);
+}
+
+.credits summary:hover,
+.credits[open] summary {
+  color: var(--text-2);
+}
+
+.credits ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+}
+
+.credits p {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- Touch vs keyboard ---------- */
+
+.hint--touch {
+  display: none;
+}
+
+/* Phones and tablets without a mouse: no keyboard to explain. */
+@media (hover: none) and (pointer: coarse) {
+  .controls .controls__keys,
+  .hint--keys {
+    display: none;
+  }
+
+  .hint--touch {
+    display: inline;
+  }
+}
+
+/* ---------- Small and short screens ---------- */
+
+/* Portrait phones: keep the title and cards clear of the mute button in the corner. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .screen {
+    padding-top: calc(var(--edge) + var(--space-8) + var(--space-2));
+  }
+}
+
+@media (max-width: 380px) {
+  .panel {
+    padding: var(--space-7) var(--space-4) var(--space-5);
+  }
+
+  .controls li {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-2);
+  }
+}
+
+/* Narrow (portrait phones): a smaller pad in the corner, messages beside it on the left,
+   so nothing sits over the player in the middle of the screen. */
+@media (max-width: 600px) {
+  .ui {
+    --pad-key: 48px;
+    --pad-gap: var(--space-1);
+  }
+
+  .hud__hint,
+  .hud__warning {
+    box-sizing: border-box;
+    left: max(16px, env(safe-area-inset-left));
+    right: auto;
+    max-width: calc(100% - 3 * var(--pad-key) - 2 * var(--pad-gap) - 48px);
+    margin: 0;
+    white-space: normal;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    bottom: var(--pad-edge);
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .ui {
+    --pad-key: 48px;
+    --pad-gap: var(--space-1);
+  }
+
+  .screen--menu {
+    flex-direction: row;
+    gap: clamp(var(--space-5), 6vw, var(--space-9));
+  }
+
+  .title {
+    font-size: clamp(2.75rem, 9vw, 5rem);
+  }
+
+  .panel {
+    padding: var(--space-6) var(--space-5) var(--space-4);
+  }
+
+  .menu-card {
+    gap: var(--space-4);
+  }
+
+  .controls {
+    padding-top: var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .over-card {
+    width: min(100%, 680px);
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas:
+      'title stats'
+      'cause stats'
+      'score stats'
+      'score actions';
+    grid-template-rows: auto auto 1fr auto;
+    column-gap: var(--space-6);
+    align-items: center;
+  }
+
+  .over-card__title {
+    grid-area: title;
+  }
+
+  .over-card__cause {
+    grid-area: cause;
+  }
+
+  .over-card__score {
+    grid-area: score;
+    margin: var(--space-3) 0 0;
+    align-self: start;
+  }
+
+  .over-card__value {
+    font-size: 4rem;
+  }
+
+  .stats {
+    grid-area: stats;
+    margin: 0 0 var(--space-4);
+    align-self: end;
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+
+  .actions .btn {
+    flex-basis: 120px;
+  }
+
+  .stats > div {
+    padding: var(--space-2);
+  }
+
+  .btn--large {
+    min-height: 56px;
+    padding: var(--space-3) var(--space-7);
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sign-swing {
+  0% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-3deg) scale(1.04);
+  }
+  60% {
+    transform: rotate(1.5deg) scale(1.02);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes heat-throb {
+  from {
+    transform: scaleY(0.92);
+  }
+  to {
+    transform: scaleY(1.06);
+  }
+}
+
+@keyframes warning-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui *,
+  .ui *::before,
+  .ui *::after {
+    animation: none !important;
+    transition-duration: 1ms !important;
+  }
+}
